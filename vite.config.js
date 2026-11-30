@@ -14,13 +14,17 @@ export default defineConfig({
   preview: {
     headers: productionHeaders,
   },
+  // Vite 8 uses Rolldown: object-form manualChunks was removed.
+  // Equivalent vendor splits via codeSplitting groups.
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          three: ['three'],
-          motion: ['framer-motion'],
-          router: ['react-router-dom'],
+        codeSplitting: {
+          groups: [
+            { test: /node_modules\/three(?:\/|$)/, name: 'three' },
+            { test: /node_modules\/(?:motion-dom|motion-utils|framer-motion)(?:\/|$)/, name: 'motion' },
+            { test: /node_modules\/(?:react-router-dom|react-router)(?:\/|$)/, name: 'router' },
+          ],
         },
       },
     },
