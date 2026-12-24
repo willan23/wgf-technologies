@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -16,6 +17,11 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        // Christmas greeting: standalone page, served at /natal by Vercel cleanUrls.
+        natal: fileURLToPath(new URL('./natal.html', import.meta.url)),
+      },
       output: {
         manualChunks: {
           three: ['three'],
