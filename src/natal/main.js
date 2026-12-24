@@ -9,17 +9,17 @@ import {
   DynamicDrawUsage,
   ExtrudeGeometry,
   Group,
+  HemisphereLight,
   InstancedMesh,
   Line,
   LineBasicMaterial,
   Matrix4,
   Mesh,
-  MeshStandardMaterial,
+  MeshPhongMaterial,
   NeutralToneMapping,
   Path,
   PerspectiveCamera,
   PlaneGeometry,
-  PMREMGenerator,
   Points,
   Quaternion,
   Scene,
@@ -32,14 +32,15 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import symbol from './symbol.json';
 import textureUrl from './symbol.webp';
+import { buildTree, TREE_BULBS } from './tree.js';
 
 const DEPTH = 0.075;
 const BEVEL = 0.01;
 const FRONT = DEPTH + BEVEL;
 const CAMERA_Z = 7;
+const TREE_Z = -2.2;
 const MAX_STRAND_BULBS = 26;
 const WIRE_POINTS = 40;
 const GARLAND_COLORS = ['#55cfde', '#f2b45c', '#6fc47c', '#f08a5d', '#5b9be0', '#d8cf6a'];
@@ -47,6 +48,7 @@ const GARLAND_COLORS = ['#55cfde', '#f2b45c', '#6fc47c', '#f08a5d', '#5b9be0', '
 const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const box = document.getElementById('symbol');
 const canvas = document.getElementById('scene');
+const giftsBox = document.getElementById('gifts');
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
@@ -77,7 +79,7 @@ function buildSymbol(texture, lit) {
     uv.setXY(i, (position.getX(i) + 1) / 2, (position.getY(i) + 1) / 2);
   }
 
-  const material = new MeshStandardMaterial({ map: texture, metalness: 0.55, roughness: 0.34 });
+  const material = new MeshPhongMaterial({ map: texture, specular: '#7f93ad', shininess: 45 });
   const count = symbol.lights.length;
   // Each bulb spills light on the bars around it.
   material.onBeforeCompile = (shader) => {
@@ -106,7 +108,7 @@ function buildSymbol(texture, lit) {
 }
 
 function buildBulbs(total) {
-  const material = new MeshStandardMaterial({ roughness: 0.2, metalness: 0 });
+  const material = new MeshPhongMaterial({ specular: '#666666', shininess: 70 });
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
@@ -239,7 +241,7 @@ function buildSky() {
   return mesh;
 }
 
-function start(texture) {
+async function start(texture) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = NeutralToneMapping;
 
@@ -247,23 +249,20 @@ function start(texture) {
   const camera = new PerspectiveCamera(30, 1, 0.1, 30);
   camera.position.z = CAMERA_Z;
 
-  const pmrem = new PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  scene.environment = pmrem.fromScene(room, 0.04).texture;
-  scene.environmentIntensity = 0.4;
-  room.dispose();
-  pmrem.dispose();
-
-  const key = new DirectionalLight('#cfe0ff', 1.4);
+  // Plain lights instead of an environment map: far cheaper shaders, so phones start sooner.
+  scene.add(new HemisphereLight('#b9d2ff', '#1b2c55', 1.5));
+  const key = new DirectionalLight('#dfe9ff', 2.2);
   key.position.set(-2, 3, 5);
-  scene.add(key);
+  const rim = new DirectionalLight('#ffd9a8', 0.9);
+  rim.position.set(3, 1, 3);
+  scene.add(key, rim);
 
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
 
   const nodes = symbol.lights.map(({ p, r, c }) => ({ x: p[0], y: p[1], r, color: bulbColor(c) }));
   const nodeCount = nodes.length;
-  const total = nodeCount + MAX_STRAND_BULBS * 3;
+  const total = nodeCount + MAX_STRAND_BULBS * 3 + TREE_BULBS;
   const lit = new Array(nodeCount).fill(0);
 
   const rig = new Group();
@@ -274,7 +273,10 @@ function start(texture) {
   const glow = buildGlow(total);
   const snow = buildSnow(window.innerWidth < 700 ? 260 : 480);
   const sky = buildSky();
-  scene.add(sky, rig, bulbs, glow, snow);
+  const garland = GARLAND_COLORS.map(bulbColor);
+  const tree = buildTree(garland);
+  tree.group.position.z = TREE_Z;
+  scene.add(sky, tree.group, rig, bulbs, glow, snow);
 
   // The logo hangs in a garland: one string on each side, and one draped behind it.
   const byX = [...nodes].sort((a, b) => a.x - b.x);
@@ -315,6 +317,44 @@ function start(texture) {
       y: (height / 2 - (rect.top + window.scrollY + rect.height / 2)) * unit,
     });
 
+    // The tree is measured from the page: tip behind the symbol, foot among the presents.
+    const far = (CAMERA_Z - TREE_Z) / CAMERA_Z; // page pixels look smaller at the tree's depth
+    const toWorldY = (pageY) => (height / 2 - pageY) * unit * far;
+    const symbolTop = rect.top + window.scrollY;
+    const gifts = giftsBox.getBoundingClientRect();
+    const foot = gifts.bottom + window.scrollY - gifts.height * 0.3;
+    const tip = symbolTop + rect.height * 0.86;
+    const half = Math.min(width * 0.54, (foot - tip) * 0.36, 400);
+    view.far = far;
+    tree.resize({
+      tip: toWorldY(tip),
+      base: toWorldY(foot),
+      half: half * unit * far,
+      presentHalf: Math.min(width * 0.46, 330) * unit * far,
+      groundWidth: Math.max(width * 1.1, 900) * unit * far,
+      groundTop: toWorldY(foot - gifts.height * 0.24),
+      groundBottom: toWorldY(document.documentElement.scrollHeight + 400),
+    });
+
+    // No bulb sits behind a line of text, so the message stays easy to read.
+    const lines = [...document.querySelectorAll('h1, .names, .families, .message p')].flatMap((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return [...range.getClientRects()];
+    });
+    tree.lights.forEach((light) => {
+      const x = width / 2 + light.position.x / (unit * far);
+      const y = height / 2 - light.position.y / (unit * far) - window.scrollY;
+      // Lights stand nearer than the trunk, so they drift against the text while scrolling.
+      const drift = (CAMERA_Z - TREE_Z) / (CAMERA_Z - TREE_Z - light.position.z) - 1;
+      const gapX = 8 + (width / 2) * drift;
+      const gapY = 8 + (height / 2) * drift;
+      const rise = 16; // the text is measured before it finishes sliding up
+      light.behindText = lines.some(
+        (l) => x > l.left - gapX && x < l.right + gapX && y > l.top - rise - gapY && y < l.bottom + gapY,
+      );
+    });
+
     const pointScale = (height * ratio) / (2 * Math.tan((camera.fov * Math.PI) / 360));
     glow.material.uniforms.uScale.value = pointScale;
     snow.material.uniforms.uScale.value = pointScale;
@@ -334,14 +374,17 @@ function start(texture) {
   let sweepStart = 0; // seconds: when the lights began switching on, from left to right
   let slot = 0;
 
-  function brightness(x, index, time) {
+  /** Lights come on in order; `delay` is when this one does, in seconds. */
+  function brightnessAt(delay, index, time) {
     if (still) return 1;
-    const delay = 0.35 + ((x / Math.max(view.halfW, 0.001) + 1) / 2) * 1.9;
     const on = clamp01((time - sweepStart - delay) / 0.22);
     const flash = Math.exp(-Math.max(0, time - sweepStart - delay) * 3) * 0.7 * on;
     const twinkle = 0.84 + 0.16 * Math.sin(time * 1.7 + index * 2.4);
     return on * twinkle + flash;
   }
+
+  const brightness = (x, index, time) =>
+    brightnessAt(0.35 + ((x / Math.max(view.halfW, 0.001) + 1) / 2) * 1.9, index, time);
 
   function placeBulb(position, radius, flat, color, level, halo) {
     size.set(radius, radius, radius * flat);
@@ -362,6 +405,7 @@ function start(texture) {
     return target;
   }
 
+  const treeUnit = () => Math.max(view.scale, 0.55);
   const spin = { x: 0, y: 0, vx: 0, vy: 0, dragging: false };
 
   function render(time, dt) {
@@ -426,6 +470,18 @@ function start(texture) {
       }
     });
 
+    // The tree follows the page like the symbol does, and lights up from the top down.
+    tree.group.position.y = scroll * view.far;
+    quaternion.identity();
+    tree.lights.forEach((light, i) => {
+      const level = brightnessAt(2 + (1 - light.h) * 1.4, nodeCount + 80 + i, time);
+      point.copy(light.position).add(tree.group.position);
+      const unit = view.far * treeUnit();
+      // Behind the text only a soft glow is left, no bulb.
+      if (light.behindText) placeBulb(point, 0.0001, 1, light.color, level * 0.32, 0.6 * unit);
+      else placeBulb(point, 0.034 * unit, 1, light.color, level, 0.42 * unit);
+    });
+
     bulbs.count = slot;
     glow.geometry.setDrawRange(0, slot);
     bulbs.instanceMatrix.needsUpdate = true;
@@ -443,7 +499,10 @@ function start(texture) {
     renderer.render(scene, camera);
   }
 
-  const garland = GARLAND_COLORS.map(bulbColor);
+  // Compiles off the main thread where the browser can, so the message never freezes.
+  await renderer.compileAsync(scene, camera);
+
+  document.documentElement.classList.add('has-scene'); // reserves the room for the presents
   layout();
 
   if (still) {
@@ -471,7 +530,6 @@ function start(texture) {
 
   canvas.addEventListener('webglcontextlost', () => document.documentElement.classList.remove('has-scene'));
   canvas.addEventListener('webglcontextrestored', () => document.documentElement.classList.add('has-scene'));
-  document.documentElement.classList.add('has-scene');
 }
 
 /** Drag to turn the symbol; tap to switch the lights on again. */
@@ -503,10 +561,11 @@ function enableTouch(spin, onTap) {
 }
 
 // Any failure here (no WebGL, blocked texture) leaves the page as it is: the message and the logo image.
-new TextureLoader().load(textureUrl, (texture) => {
+new TextureLoader().load(textureUrl, async (texture) => {
   try {
-    start(texture);
+    await start(texture);
   } catch (error) {
+    document.documentElement.classList.remove('has-scene');
     console.warn('Natal: 3D scene unavailable, showing the image instead.', error);
   }
 });
