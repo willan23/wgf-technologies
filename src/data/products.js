@@ -285,6 +285,44 @@ export const products = [
     },
     disclaimer: null,
   },
+  {
+    id: 'zete',
+    slug: 'zete',
+    name: 'ZETE',
+    url: null,
+    category: 'Telecommunications / Fibre networks',
+    status: STATUS.MVP,
+    public: true,
+    ready: true,
+    markets: ['Telecommunications'],
+    businessModel: ['B2B'],
+    shortDescription:
+      'Software that analyses the optical power of fibre links to detect degradation before a fault.',
+    valueProposition: 'Detect fibre degradation before the fault.',
+    problem:
+      'The signal on a fibre link can degrade gradually, and the operator often only finds out when the customer calls.',
+    solution:
+      'ZETE follows the optical power of each link and warns when the trend points to a fault. The first step is a free test with the operator’s own history of optical power and faults: it shows how many faults would have been flagged, how far in advance and with how many false alarms. Nothing is installed on the network.',
+    technology: [
+      'Lightweight agent and portal written in Rust',
+      'Read-only collection over SNMP',
+      'Optical power trend analysis per link',
+      'Per-customer reading prepared for Huawei MA5800, ZTE C300/C320/C600 and Nokia ISAM 7360/7362, not yet validated on a physical OLT',
+    ],
+    targetMarket: {
+      geography: ['Portugal', 'Spain', 'Brazil'],
+      segments: ['Regional fibre operators', 'Network operations teams (NOC)'],
+      opportunity: 'Operators that run their own fibre network and want to know about a fault before the customer does.',
+    },
+    roadmap: {
+      completed: ['Portal and agent working in the laboratory', 'Test with historical data ready to use'],
+      current: ['Looking for the first operator for the free test'],
+      next: ['Validation on a physical OLT'],
+      future: ['Pilot on a production network'],
+    },
+    disclaimer:
+      'ZETE works in the laboratory. It has not yet been validated on a production network. Forecasts are estimates and do not guarantee that a fault will be detected or avoided.',
+  },
 ];
 
 /**
@@ -292,6 +330,66 @@ export const products = [
  * any field missing here falls back to it. Translate faithfully — no new claims.
  */
 const productTranslations = {
+  zete: {
+    PT: {
+      category: 'Telecomunicações / Redes de fibra',
+      shortDescription:
+        'Software que analisa a potência ótica das ligações de fibra para detetar a degradação antes da avaria.',
+      valueProposition: 'Detetar a degradação da fibra antes da avaria.',
+      problem:
+        'O sinal de uma ligação de fibra pode degradar-se aos poucos, e muitas vezes o operador só sabe quando o cliente liga.',
+      solution:
+        'O ZETE acompanha a potência ótica de cada ligação e avisa quando a tendência aponta para uma avaria. O primeiro passo é um teste gratuito com o histórico de potência ótica e de avarias do próprio operador: mostra quantas avarias teriam sido avisadas, com que antecedência e com quantos falsos alarmes. Não se instala nada na rede.',
+      technology: [
+        'Agente leve e portal escritos em Rust',
+        'Recolha por SNMP, só de leitura',
+        'Análise da tendência da potência ótica de cada ligação',
+        'Leitura por cliente preparada para Huawei MA5800, ZTE C300/C320/C600 e Nokia ISAM 7360/7362, ainda não validada numa OLT física',
+      ],
+      targetMarket: {
+        geography: ['Portugal', 'Espanha', 'Brasil'],
+        segments: ['Operadores regionais de fibra', 'Equipas de operação de rede (NOC)'],
+        opportunity: 'Operadores com rede de fibra própria que querem saber da avaria antes do cliente.',
+      },
+      roadmap: {
+        completed: ['Portal e agente a funcionar em laboratório', 'Teste com dados históricos pronto a usar'],
+        current: ['À procura do primeiro operador para o teste gratuito'],
+        next: ['Validação numa OLT física'],
+        future: ['Piloto numa rede em produção'],
+      },
+      disclaimer:
+        'O ZETE funciona em laboratório. Ainda não foi validado numa rede em produção. As previsões são estimativas e não garantem que uma avaria seja detetada ou evitada.',
+    },
+    FR: {
+      category: 'Télécommunications / Réseaux fibre',
+      shortDescription:
+        'Un logiciel qui analyse la puissance optique des liaisons fibre pour détecter la dégradation avant la panne.',
+      valueProposition: 'Détecter la dégradation de la fibre avant la panne.',
+      problem:
+        'Le signal d’une liaison fibre peut se dégrader peu à peu, et l’opérateur ne l’apprend souvent que lorsque le client appelle.',
+      solution:
+        'ZETE suit la puissance optique de chaque liaison et avertit lorsque la tendance annonce une panne. La première étape est un test gratuit avec l’historique de puissance optique et de pannes de l’opérateur : il montre combien de pannes auraient été signalées, combien de temps à l’avance et avec combien de fausses alertes. Rien n’est installé sur le réseau.',
+      technology: [
+        'Agent léger et portail écrits en Rust',
+        'Collecte par SNMP, en lecture seule',
+        'Analyse de la tendance de la puissance optique de chaque liaison',
+        'Lecture par client préparée pour Huawei MA5800, ZTE C300/C320/C600 et Nokia ISAM 7360/7362, pas encore validée sur une OLT physique',
+      ],
+      targetMarket: {
+        geography: ['Portugal', 'Espagne', 'Brésil'],
+        segments: ['Opérateurs fibre régionaux', 'Équipes d’exploitation réseau (NOC)'],
+        opportunity: 'Des opérateurs disposant de leur propre réseau fibre qui veulent connaître la panne avant le client.',
+      },
+      roadmap: {
+        completed: ['Portail et agent fonctionnels en laboratoire', 'Test sur données historiques prêt à l’emploi'],
+        current: ['À la recherche du premier opérateur pour le test gratuit'],
+        next: ['Validation sur une OLT physique'],
+        future: ['Pilote sur un réseau en production'],
+      },
+      disclaimer:
+        'ZETE fonctionne en laboratoire. Il n’a pas encore été validé sur un réseau en production. Les prévisions sont des estimations et ne garantissent pas qu’une panne soit détectée ou évitée.',
+    },
+  },
   'wgf-ip-shield': {
     PT: {
       category: 'SaaS / Proteção de IP / Registo datado de código',
@@ -669,6 +767,7 @@ const tagLabels = {
     'Artificial Intelligence': 'Inteligência artificial',
     'Knowledge Work': 'Trabalho do conhecimento',
     Mobility: 'Mobilidade',
+    Telecommunications: 'Telecomunicações',
     Cybersecurity: 'Cibersegurança',
     'Transaction fees': 'Comissões por transação',
     Subscription: 'Subscrição',
@@ -680,6 +779,7 @@ const tagLabels = {
     'Artificial Intelligence': 'Intelligence artificielle',
     'Knowledge Work': 'Travail du savoir',
     Mobility: 'Mobilité',
+    Telecommunications: 'Télécommunications',
     Cybersecurity: 'Cybersécurité',
     Marketplace: 'Place de marché',
     'Transaction fees': 'Frais de transaction',
