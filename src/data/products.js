@@ -289,7 +289,7 @@ export const products = [
     id: 'zete',
     slug: 'zete',
     name: 'ZETE',
-    url: null,
+    url: 'https://zete.wgf-technologies.site',
     category: 'Telecommunications / Fibre networks',
     status: STATUS.MVP,
     public: true,
